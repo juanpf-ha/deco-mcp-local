@@ -1,3 +1,5 @@
+> Historical 0.1 design. For the 0.2 optional individual satellite reboot and named node inventory, see [the approved design](superpowers/specs/2026-12-08-deco-node-reboot-design.md) and [SECURITY.md](../SECURITY.md).
+
 # Local Deco MCP: design
 
 Build a community-usable, privacy-first, read-only MCP for an existing Linux

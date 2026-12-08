@@ -1,6 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 — 2026-12-08
+
+- Add named node inventory and opt-in individual satellite reboot with exact target guards.
+- Refuse gateway, ambiguous and disconnected targets; never retry uncertain writes.
+- Validate explicit success acknowledgements and retain read-only follow-up observations.
+- Verify the system/reboot/mac_list contract from physical firmware UI source without executing a reboot.
+
+## Previous unreleased changes
 
 - Mirror urllib's one-shot HTTPS request framing, including a terminal
   `Connection: close` header after the session cookie, for observed Deco

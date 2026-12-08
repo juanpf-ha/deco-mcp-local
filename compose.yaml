@@ -1,7 +1,7 @@
 name: deco-mcp-local
 services:
   deco-mcp:
-    image: deco-mcp-local:0.1.0
+    image: "${DECO_IMAGE:-deco-mcp-local:0.2.0}"
     build:
       context: .
       target: runtime
@@ -24,6 +24,7 @@ services:
       DECO_ALIAS_KEY_FILE: /run/secrets/alias_key
       DECO_REVEAL_IDENTIFIERS: "${DECO_REVEAL_IDENTIFIERS:-0}"
       DECO_TIMEOUT_SECONDS: "${DECO_TIMEOUT_SECONDS:-45}"
+      DECO_ALLOW_NODE_REBOOT: "${DECO_ALLOW_NODE_REBOOT:-0}"
     secrets:
       - deco_password
       - alias_key

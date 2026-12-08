@@ -29,11 +29,34 @@ secret store. Protect backups, host disk and parent directory permissions.
 The HMAC alias key is a separate random secret. Keep it stable for cross-tool
 correlation; rotating it changes aliases. Do not publish it or real output.
 
-## Read-only boundary
+## Read and optional reboot boundary
 
-There are no write tools. An SDK guard permits only device list read, client list
-read and reservation getlist. The HTTPS transport separately restricts address
-and endpoint paths. Login creates an admin session and can interfere with other
+Read operations remain limited to device list read, client list read and
+reservation getlist. `deco_nodes` deliberately reveals bounded node names as
+untrusted data while preserving pseudonyms for addresses. Existing queries keep
+their previous privacy behavior.
+
+`DECO_ALLOW_NODE_REBOOT=1` explicitly enables a disruptive, non-idempotent
+`deco_reboot_node` action. It resolves one alias against fresh inventory, requires
+a connected slave and exactly one distinct master, and rejects ambiguous or
+unknown targets. Only `admin/device?form=system`, operation `reboot`, with exactly
+one selected MAC in `params.mac_list` is allowed. No factory reset, general
+system writes, principal reboot, multi-node list or arbitrary request is exposed.
+The SDK guard admits only that exact payload once per action session; the HTTPS
+transport permits the system endpoint only during the selected action.
+
+Do not execute the action unless the human requested the actual reboot. These
+tool descriptions and MCP annotations inform the client; they are not proof of
+human authorization. An authorized MCP client can call the enabled tool.
+Do not automatically repeat a command after a lost or malformed acknowledgement.
+The server returns `uncertain`, never retries the write, and performs only a
+subsequent inventory read. `accepted` means an explicit numeric zero error code
+and an absent or empty result, not proof that the AP restarted. The subsequent
+connected/disconnected observation is reported with `reboot_verified=false`.
+Factory reset and all other new writes remain blocked even when reboot is enabled.
+
+The HTTPS transport separately restricts address and endpoint paths.
+Login creates an admin session and can interfere with other
 admin logins. SDK logout clears local state without remote session revocation.
 Avoid polling or running multiple sessions in parallel.
 

@@ -120,6 +120,16 @@ class TransportTests(unittest.TestCase):
         peer.thread.join(3)
         self.assertEqual(peer.received, b'')
 
+    def test_wrong_pin_blocks_reboot_endpoint_before_http(self):
+        peer = self.peer()
+        t = self.transport(peer, 'f' * 64)
+        t.allow_node_reboot = True
+        with self.assertRaises(TransportError):
+            t.post_form('https://10.23.4.1/cgi-bin/luci/;stok=aabb/admin/device?form=system',
+                        'synthetic-encrypted-command')
+        peer.thread.join(3)
+        self.assertEqual(peer.received, b'')
+
     def test_certificate_inspection_sends_no_http(self):
         peer = self.peer()
         real_create = socket.create_connection

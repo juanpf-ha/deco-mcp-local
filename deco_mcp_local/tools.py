@@ -1,9 +1,14 @@
 """Allowlisted, bounded read tools inspired by nitin23c/deco-mcp (MIT)."""
 from .privacy import choice, rate, token
+import re
+from .actions import NODE_ID_PATTERN, node_inventory, reboot_node
 
 PAGINATION = {'limit': {'type': 'integer', 'minimum': 1, 'maximum': 100, 'default': 25},
               'offset': {'type': 'integer', 'minimum': 0, 'default': 0}}
 TOOLS = [
+    ('deco_nodes', 'List node names (untrusted data), stable aliases, roles and individual reboot availability. Names are visible; MAC/IP stay hidden.', {}),
+    ('deco_reboot_node', 'Reboot exactly one connected satellite selected by its alias from deco_nodes. Requires an explicit user request and server enablement. Disrupts its clients; never automatically retry an uncertain outcome. Afterwards inspect deco_nodes for return; acceptance alone does not prove a reboot.',
+     {'node_id': {'type': 'string', 'pattern': '^' + NODE_ID_PATTERN + '$'}}),
     ('deco_status', 'Read mesh models, firmware, role and status. Identifiers are pseudonymized by default.', {}),
     ('deco_clients', 'List devices with stable aliases and their node. Names omitted by default.',
      PAGINATION | {'online_only': {'type': 'boolean', 'default': False}}),
@@ -26,6 +31,13 @@ class QueryService:
             raise ArgumentError('Unknown tool or invalid arguments')
         if any(k not in specs[name] for k in args):
             raise ArgumentError('Unsupported argument')
+        if name == 'deco_reboot_node':
+            if (set(args) != {'node_id'} or not isinstance(args['node_id'], str)
+                    or not re.fullmatch(NODE_ID_PATTERN, args['node_id'])):
+                raise ArgumentError('A stable node alias is required')
+            return reboot_node(self.router, self.privacy, args['node_id'])
+        if name == 'deco_nodes':
+            return node_inventory(self.router, self.privacy)
         for key in ('limit', 'offset'):
             if key in args and (type(args[key]) is not int or args[key] < (1 if key == 'limit' else 0)
                                 or args[key] > (100 if key == 'limit' else 100000)):

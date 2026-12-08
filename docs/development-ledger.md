@@ -64,3 +64,19 @@
   every overlapping device and returning no raw names/IP/MAC. Original image
   retained for rollback. Long-term reliability and traffic measurement units
   remain unverified; no router configuration was changed.
+
+## 2026-12-08 node reboot stage
+- Design approved in Home Server chat; execute inline under the user's implementation authorization.
+- Task 1: complete. Baseline 29/29, no skips. Physical public UI establishes form=system, operation=reboot, params.mac_list with a single selected MAC.
+- Ruling: use observed firmware payload instead of generic device_id documentation — direct public UI evidence — other firmware variants remain unsupported until inspected.
+- Ruling: retain one explicit reboot capability flag without a separate alias allowlist — target policy resolves fresh inventory and rejects principal/multiple/unknown nodes — enabling the flag permits all uniquely identified connected satellites.
+- Pre-flight: actions, router, transport and MCP share node alias/schema and outcome values; tests cover the shared contracts.
+- Task 2: initial suite 39/39. New acknowledgement regression then failed in six malformed-response subcases; strict raw acknowledgement validation added. Full final suite pending.
+- Task 2: complete. 42 tests passed offline; includes real SDK encrypted reboot and a generated TLS peer proving the write endpoint sends no HTTP with the wrong certificate pin.
+- Clarification: firmware/SDK write callbacks may acknowledge with a bare numeric zero status. Accept absent or empty result only with an explicit zero integer status; malformed/missing status remains uncertain.
+- Final review: no confirmed Critical/Important findings. Historical docs/design.md now marked as 0.1 and linked to the approved 0.2 spec. Bare numeric-zero write acknowledgement behavior clarified and explicitly tested.
+- 2026-12-08 resumed deployment: final runtime/test images built; 45/45 tests passed offline, no skips. Runtime reports 0.2.0. Previous 0.1.0 image retained.
+- Production source updated with reboot disabled first; private backup created; its location is recorded only in the operator Home Server context. Password and alias key hashes unchanged.
+- Task 3: deployment protocol checks passed: server version 0.2.0, six tools, reboot_disabled refusal, node inventory and client reads. Configuration enablement applied without sending a reboot.
+- Ruling: keep the implementation branch and worktree without push or merge, as specified in the approved deployment plan — integration remains a separate decision.
+- Final enabled inventory verified: connected satellites eligible, principal excluded. Task 3 complete; no physical reboot executed. Physical reboot remains intentionally untested until requested.

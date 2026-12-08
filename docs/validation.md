@@ -92,3 +92,26 @@ unattended monitoring service.
 Certificate observation is not proof of identity. The deployment operator must
 independently verify the certificate and enroll credentials locally before
 querying a physical router. Public CI must continue using synthetic data only.
+
+## Individual satellite reboot development — 2026-12-08
+
+- Baseline: all 29 existing tests passed offline on Python 3.14.
+- Public UI source was read through the already enrolled TLS pin. The module paths
+  are `/webpages/modules/advanced/system/reboot/models.js` and `controllers.js`.
+  The proxy selects `/admin/device?form=system`, adds `operation:"reboot"`,
+  and the row handler calls `startReboot([{mac:selectedRowMac}])`, which sends
+  `params:{mac_list:[{mac:...}]}`. The separate all-devices handler is not exposed.
+- This differs from the generic upstream device.md form=reboot/write/device_id
+  documentation. No speculative mutation was sent while establishing the contract.
+- New tests cover names/aliases, explicit enablement, single connected satellite
+  selection, unknown/principal/duplicate/offline rejection, strict payloads,
+  uncertain acknowledgements, MCP annotations and no automatic write retry.
+- The pinned SDK's actual encrypted handshake/parser is also exercised with the
+  exact individual reboot payload against a synthetic peer.
+- A physical reboot remains untested until specifically requested by the human.
+  Inventory and an acknowledged command alone cannot prove a completed reboot.
+- Final 0.2.0 image validation: 45 tests passed offline on Python 3.14, no skips.
+  Actual SSH/stdio deployment reported 0.2.0 and six tools. Named inventory and
+  client reads succeeded. With the capability disabled, an action was refused
+  as reboot_disabled; after enablement the connected satellites were eligible
+  and the principal remained ineligible. No physical reboot was sent.

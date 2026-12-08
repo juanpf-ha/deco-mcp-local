@@ -72,7 +72,7 @@ class ConfigTests(unittest.TestCase):
                     Config.from_env()
 
     def test_rejects_missing_pin_and_weak_key(self):
-        for changes in [{'DECO_TLS_SHA256': ''}, {'DECO_REVEAL_IDENTIFIERS': 'maybe'}]:
+        for changes in [{'DECO_TLS_SHA256': ''}, {'DECO_REVEAL_IDENTIFIERS': 'maybe'}, {'DECO_ALLOW_NODE_REBOOT': 'maybe'}]:
             with patch.dict(os.environ, self.env | changes, clear=True), self.assertRaises(ConfigError):
                 Config.from_env()
         self.key.write_text('short')
@@ -113,6 +113,12 @@ class ConfigTests(unittest.TestCase):
             self.assertEqual(Config.from_env().timeout, 30)
         with patch.dict(os.environ, self.env, clear=True):
             self.assertEqual(Config.from_env().timeout, 45)
+
+    def test_node_reboot_is_disabled_by_default_and_explicitly_enabled(self):
+        with patch.dict(os.environ, self.env, clear=True):
+            self.assertFalse(Config.from_env().allow_node_reboot)
+        with patch.dict(os.environ, self.env | {'DECO_ALLOW_NODE_REBOOT': '1'}, clear=True):
+            self.assertTrue(Config.from_env().allow_node_reboot)
 
 
 class PrivacyTests(unittest.TestCase):
@@ -187,8 +193,8 @@ class ProtocolTests(unittest.TestCase):
         init = self.request('initialize', {'protocolVersion': '2025-06-18'})
         self.assertEqual(init['result']['protocolVersion'], '2025-06-18')
         tools = self.request('tools/list')['result']['tools']
-        self.assertEqual({t['name'] for t in tools}, {'deco_status', 'deco_clients', 'deco_traffic', 'deco_reservations'})
-        self.assertTrue(all(t['annotations']['readOnlyHint'] for t in tools))
+        self.assertEqual({t['name'] for t in tools}, {'deco_status', 'deco_clients', 'deco_traffic', 'deco_reservations', 'deco_nodes', 'deco_reboot_node'})
+        self.assertTrue(all(t['annotations']['readOnlyHint'] for t in tools if t['name'] != 'deco_reboot_node'))
 
     def test_errors_never_echo_input_or_upstream_exception(self):
         class Broken:
