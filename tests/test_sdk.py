@@ -21,10 +21,13 @@ class SDKIntegrationTests(unittest.TestCase):
         public = key.public_key().public_numbers()
         parts = [format(public.n, 'x'), format(public.e, 'x')]
         operations = []
+        writes = []
 
         class EncryptedPeer:
             def __init__(self, host, pin, timeout):
                 self.asserted_host = host
+                self.allow_node_reboot = False
+                self.reboot_response = None
 
             def post_json(self, url, data):
                 if url == 'https://10.23.4.1/cgi-bin/luci/;stok=/login?form=auth':
@@ -50,16 +53,26 @@ class SDKIntegrationTests(unittest.TestCase):
                 elif url.endswith('/admin/device?form=device_list'):
                     result = {'device_list': [{'mac': '02-00-00-00-00-01', 'device_ip': '10.23.4.1',
                               'device_model': 'X20', 'software_ver': '1.4.0', 'role': 'master',
-                              'inet_status': 'online', 'group_status': 'connected'}]}
+                              'inet_status': 'online', 'group_status': 'connected'},
+                              {'mac': '02-00-00-00-00-03', 'device_model': 'M5',
+                               'role': 'slave', 'nickname': 'Garage', 'group_status': 'connected'}]}
                 elif url.endswith('/admin/client?form=client_list'):
                     result = {'client_list': [{'mac': '02-00-00-00-00-02', 'ip': '10.23.4.20',
                               'name': 'UHJpdmF0ZSBwaG9uZQ==', 'online': True, 'up_speed': 4,
                               'down_speed': 12, 'access_host': '02-00-00-00-00-01', 'wire_type': 'wireless'}]}
                 elif url.endswith('/admin/client?form=addr_reservation'):
                     result = {'reservation_list': [{'mac': '02-00-00-00-00-02', 'ip': '10.23.4.20'}]}
+                elif url.endswith('/admin/device?form=system'):
+                    if request != {'operation': 'reboot', 'params': {'mac_list': [{'mac': '02-00-00-00-00-03'}]}}:
+                        raise AssertionError('Not an individual satellite reboot')
+                    writes.append(request)
+                    result = {}
                 else:
                     raise AssertionError('Unexpected authenticated destination')
-                return {'data': aes_encrypt(aes_key, iv, json.dumps({'error_code': 0, 'result': result}))}
+                reply = {'data': aes_encrypt(aes_key, iv, json.dumps({'error_code': 0, 'result': result}))}
+                if self.allow_node_reboot:
+                    self.reboot_response = reply
+                return reply
 
         cfg = Config('10.23.4.1', 'a' * 64, 'synthetic-password', b'a' * 32)
         router = Router(cfg)
@@ -77,6 +90,19 @@ class SDKIntegrationTests(unittest.TestCase):
         self.assertEqual(traffic['traffic'][0]['down'], 12)
         self.assertNotIn('write', operations)
         self.assertNotIn('Private', json.dumps([clients, reservations, traffic]))
+
+        # Exercise the actual SDK encryption and response parser for the new
+        # write, not only a stub of DecoClient.request.
+        from dataclasses import replace
+        cfg = replace(cfg, allow_node_reboot=True)
+        queries = QueryService(Router(cfg), Privacy(cfg.alias_key))
+        with patch('deco_mcp_local.router.PinnedTransport', EncryptedPeer):
+            target = Privacy(cfg.alias_key).device('02:00:00:00:00:03')
+            outcome = queries.call('deco_reboot_node', {'node_id': target})
+        self.assertEqual(outcome['outcome'], 'accepted')
+        self.assertFalse(outcome['reboot_verified'])
+        self.assertEqual(outcome['observation'], 'connected')
+        self.assertEqual(len(writes), 1)
 
 
 if __name__ == '__main__':

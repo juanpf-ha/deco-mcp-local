@@ -1,7 +1,7 @@
 [project]
 name = "deco-mcp-local"
-version = "0.1.0"
-description = "Read-only TP-Link Deco MCP over stdio with pinned TLS and pseudonymized output"
+version = "0.3.0"
+description = "TP-Link Deco MCP with pinned TLS, pseudonyms and optional individual satellite reboot"
 requires-python = ">=3.14"
 license = "MIT"
 readme = "README.md"

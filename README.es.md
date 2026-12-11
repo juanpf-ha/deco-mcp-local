@@ -2,7 +2,7 @@
 
 **Estado: versión alfa experimental.** [Notas de versión](CHANGELOG.md).
 
-MCP de **solo lectura** para TP-Link Deco, ejecutado en tu servidor Linux con
+MCP para TP-Link Deco con consultas y **reinicio individual opcional de satélites**, ejecutado en tu servidor Linux con
 Docker y accesible por SSH/stdio. No abre un puerto MCP ni usa la nube de TP-Link.
 
 Es experimental: se probaron login, estado y lista de clientes en una malla
@@ -11,14 +11,14 @@ no está documentada oficialmente. Ver [validación](docs/validation.md).
 
 ## Privacidad
 
-Por defecto no devuelve nombres y reemplaza MAC/IP por alias HMAC estables. Los
+Las cuatro consultas originales no devuelven nombres por defecto y reemplazan MAC/IP por alias HMAC estables. `deco_nodes` muestra nombres de nodos como datos no confiables. Los
 alias permiten relacionar dispositivos y nodos entre consultas. Es
 **seudonimización**, no anonimato: modelos, firmware, topología, cantidades y
 tráfico todavía revelan información. Los resultados llegan al cliente MCP y,
 si usás un modelo en la nube, pueden enviarse a su proveedor.
 
-Cuatro herramientas: `deco_status`, `deco_clients`, `deco_reservations` y
-`deco_traffic`. No hay cambios, reinicios ni consultas arbitrarias. Las listas
+Consultas originales: `deco_status`, `deco_clients`, `deco_reservations` y
+`deco_traffic`. Se agregan `deco_nodes` y `deco_reboot_node`; el reinicio se habilita explícitamente. No hay consultas arbitrarias. Las listas
 usan `limit` y `offset`; dispositivos admite `online_only` booleano.
 
 ## Instalación
@@ -61,3 +61,35 @@ el firewall de un servidor que ya aloja otros servicios.
 
 Ver [README completo](README.md), [SECURITY](SECURITY.md) y
 [atribuciones](NOTICE.md) para límites, pruebas y mantenimiento.
+
+
+## Reinicio individual opcional
+
+Agregá `DECO_ALLOW_NODE_REBOOT=1` al `.env` privado del servidor para habilitarlo;
+por defecto es `0`. Consultá `deco_nodes` y pasá su alias exacto como `node_id` a
+`deco_reboot_node` solamente cuando el usuario haya solicitado el reinicio real.
+Se acepta un único satélite conectado. El principal, destinos ambiguos o vacíos,
+roles desconocidos y listas de varios nodos quedan rechazados. Los clientes y
+nodos que dependan de ese AP pueden desconectarse temporalmente.
+
+Una respuesta `accepted` confirma la recepción de la orden, no que ya reinició.
+Si se pierde la respuesta se devuelve `uncertain`: no repetir automáticamente.
+La lectura posterior informa conectividad, con `reboot_verified=false`; usá
+`deco_nodes` para observar su salida y regreso. Las pruebas son sintéticas y el
+contrato se contrastó con el código web del firmware; esta versión todavía no
+ha ejecutado un reinicio físico. No admite otros cambios ni reset de fábrica.
+
+
+## Detalles de clientes (0.3.0)
+`deco_clients` conserva paginación y alias estables. La opción del operador
+`DECO_REVEAL_CLIENT_NAMES=1` muestra nombres no confiables (máximo64 caracteres)
+sin revelar IP/MAC; por defecto0. DECO_REVEAL_IDENTIFIERS=1 conserva su efecto.
+Campos nuevos: node_name, node_status, node_source, current_band, mesh_enabled,
+preferred_node, preferred_band y preferences_status. Mesh puede ser true, false
+o null (no disponible). Banda actual: 2.4GHz/5GHz/6GHz o null. Preferencias
+guardadas: no disponibles en la API web soportada, nunca inferidas del estado.
+El access_host numérico no identifica un nodo por MAC. Una consulta por nodo
+resuelve únicamente pertenencia online única tras un recorrido completo.
+Lecturas parciales/ambiguas dejan nodo desconocido; no son una captura atómica.
+Máximo8 nodos, presupuesto90s y hasta15s por consulta; el transporte puede
+agregar tiempo. No se cambian ajustes del router.

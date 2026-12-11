@@ -48,6 +48,8 @@ class Config:
     alias_key: bytes = field(repr=False)
     reveal_identifiers: bool = False
     timeout: float = 45.0
+    allow_node_reboot: bool = False
+    reveal_client_names: bool = False
 
     @classmethod
     def from_env(cls):
@@ -58,6 +60,12 @@ class Config:
         reveal = os.environ.get('DECO_REVEAL_IDENTIFIERS', '0')
         if reveal not in ('0', '1'):
             raise ConfigError('DECO_REVEAL_IDENTIFIERS must be 0 or 1')
+        names = os.environ.get('DECO_REVEAL_CLIENT_NAMES', '0')
+        if names not in ('0', '1'):
+            raise ConfigError('DECO_REVEAL_CLIENT_NAMES must be 0 or 1')
+        reboot = os.environ.get('DECO_ALLOW_NODE_REBOOT', '0')
+        if reboot not in ('0', '1'):
+            raise ConfigError('DECO_ALLOW_NODE_REBOOT must be 0 or 1')
         try:
             timeout = int(os.environ.get('DECO_TIMEOUT_SECONDS', '45'))
             if not 1 <= timeout <= 60:
@@ -68,4 +76,4 @@ class Config:
         key = read_secret('DECO_ALIAS_KEY_FILE')
         if not re.fullmatch('[a-fA-F0-9]{64}', key):
             raise ConfigError('DECO_ALIAS_KEY_FILE must contain 32 random bytes encoded as 64 hex characters')
-        return cls(host, pin, password, bytes.fromhex(key), reveal == '1', timeout)
+        return cls(host, pin, password, bytes.fromhex(key), reveal == '1', timeout, reboot == '1', names == '1')
