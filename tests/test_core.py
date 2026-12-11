@@ -1,5 +1,6 @@
 """Security contracts. All devices and secrets here are synthetic."""
 import io
+import base64
 import json
 import os
 from pathlib import Path
@@ -39,6 +40,16 @@ class FakeRouter:
                 NS(mac='02:00:00:00:00:03', ip='', name='Private laptop',
                    online=False, wire_type='', connection_type='', access_host='1',
                    client_type='pc', up_speed=0, down_speed=0)]
+
+    def request(self, path, form, data):
+        assert (path, form, data['operation']) == ('admin/client', 'client_list', 'read')
+        rows = []
+        for client in self.get_client_list():
+            row = vars(client).copy()
+            row['name'] = base64.b64encode(client.name.encode()).decode()
+            if data['params']['device_mac'] == 'default' or row['access_host'].replace('-', ':') == data['params']['device_mac']:
+                rows.append(row)
+        return {'client_list': rows}
 
 
 class ConfigTests(unittest.TestCase):
@@ -119,6 +130,17 @@ class ConfigTests(unittest.TestCase):
             self.assertFalse(Config.from_env().allow_node_reboot)
         with patch.dict(os.environ, self.env | {'DECO_ALLOW_NODE_REBOOT': '1'}, clear=True):
             self.assertTrue(Config.from_env().allow_node_reboot)
+
+    def test_client_names_flag_is_independent_and_strict(self):
+        with patch.dict(os.environ, self.env, clear=True):
+            self.assertFalse(Config.from_env().reveal_client_names)
+        with patch.dict(os.environ, self.env | {'DECO_REVEAL_CLIENT_NAMES': '1'}, clear=True):
+            cfg = Config.from_env()
+            self.assertTrue(cfg.reveal_client_names)
+            self.assertFalse(cfg.reveal_identifiers)
+        for invalid in ['true', '', '2']:
+            with patch.dict(os.environ, self.env | {'DECO_REVEAL_CLIENT_NAMES': invalid}, clear=True), self.assertRaises(ConfigError):
+                Config.from_env()
 
 
 class PrivacyTests(unittest.TestCase):

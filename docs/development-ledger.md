@@ -80,3 +80,19 @@
 - Task 3: deployment protocol checks passed: server version 0.2.0, six tools, reboot_disabled refusal, node inventory and client reads. Configuration enablement applied without sending a reboot.
 - Ruling: keep the implementation branch and worktree without push or merge, as specified in the approved deployment plan — integration remains a separate decision.
 - Final enabled inventory verified: connected satellites eligible, principal excluded. Task 3 complete; no physical reboot executed. Physical reboot remains intentionally untested until requested.
+
+
+## 2026-12-11 client details
+- User approved extending deco_clients and instructed inline implementation.
+- Baseline: Docker image 45/45 offline. Local Python lacks SDK/cryptography; full-suite checks use Docker.
+- Public firmware config/models.json and mapClients modules confirm client_list read + params.device_mac and band2_4/band5/band5_2/band6; saved-preference reads are not exposed.
+- Task 1: nine tests RED then GREEN, covering projection, strict mesh/band, names, aliases, partial/ambiguous/offline state.
+- Task 2: config flag test RED then implemented; final suite pending.
+- Decision: preferences unavailable; names separate from identifier visibility. No new write endpoint.
+
+- Fresh independent review: three important findings, no minors. Reproduced malformed unhashable band, invalid skipped node, and direct association to disconnected node as RED tests; corrected conservatively.
+- Live staging pre-fix: protocol 0.3.0/six tools, 35 clients, 34 unique resolved nodes and one unknown; names/mesh/band projected, raw IP/MAC absent. Camera garage observed on Garage/2.4GHz/Mesh false. Saved preferences remain unavailable.
+
+- Final: fixed all three review findings with RED->GREEN regression tests. Full final suite 58/58 offline, no skips. No deferred minors. Firmware selector and node-name decoding independently confirmed by controlled live integration.
+- Installed 0.3.0 with names-only disclosure; secret file hashes unchanged, private pre-install backup retained with previous0.2.0 image. Standard run-mcp.sh initialize/tools/list/deco_clients passed: 34 named clients, aliases only, Garage camera resolved on Garage/2.4GHz/Meshfalse. No writes/reboots sent.
+- Task1 complete; Task2 complete. Retain branch/worktree without push/merge; current Codex connection needs restart to replace its existing0.2 process.

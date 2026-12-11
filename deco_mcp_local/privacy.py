@@ -6,8 +6,9 @@ import re
 
 
 class Privacy:
-    def __init__(self, key, reveal=False):
+    def __init__(self, key, reveal=False, reveal_names=False):
         self.key, self.reveal = key, reveal
+        self.reveal_names = reveal_names
 
     def _alias(self, kind, value):
         digest = hmac.new(self.key, f'{kind}:{value}'.encode(), hashlib.sha256).hexdigest()[:16]

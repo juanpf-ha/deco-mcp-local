@@ -59,17 +59,17 @@ before providing credentials. Do not run a downloaded installer as root.
 ```sh
 git clone https://github.com/juanpf-ha/deco-mcp-local.git
 cd deco-mcp-local
-docker build --target runtime -t deco-mcp-local:0.2.0 .
-docker build --target test -t deco-mcp-local-test:0.2.0 .
+docker build --target runtime -t deco-mcp-local:0.3.0 .
+docker build --target test -t deco-mcp-local-test:0.3.0 .
 docker run --rm --network none --read-only --cap-drop ALL \
   --tmpfs /tmp:rw,noexec,nosuid,size=32m,mode=1777 \
-  --security-opt no-new-privileges deco-mcp-local-test:0.2.0
+  --security-opt no-new-privileges deco-mcp-local-test:0.3.0
 ```
 
 Inspect a certificate without logging in (the address below is synthetic):
 
 ```sh
-docker run --rm --read-only --cap-drop ALL deco-mcp-local:0.2.0 \
+docker run --rm --read-only --cap-drop ALL deco-mcp-local:0.3.0 \
   --inspect-certificate 10.23.4.1
 ```
 
@@ -212,3 +212,19 @@ The current release is verified against synthetic peers and the physical
 firmware's public UI source. A physical reboot has not yet been executed by this
 release. `DECO_IMAGE` may select a retained image tag for rollback; keep the
 matching prior Compose file when rolling back to a release without this flag.
+
+
+## Client details (0.3.0)
+`deco_clients` retains pagination and stable aliases. Operator-only
+`DECO_REVEAL_CLIENT_NAMES=1` exposes bounded untrusted names without revealing
+IP/MAC (default 0). DECO_REVEAL_IDENTIFIERS=1 continues exposing both.
+New fields: node_name, node_status, node_source, current_band, mesh_enabled,
+preferred_node, preferred_band, preferences_status. Mesh is true/false/null;
+null means unavailable. Current band is 2.4GHz/5GHz/6GHz or null. Saved
+preferences are unavailable in the supported firmware web API; they are never
+inferred from current association.
+Numeric access_host is not a MAC. A bounded per-node read scan resolves only a
+unique online membership after all nodes were successfully scanned. Partial
+or ambiguous scans return no node. Sequential reads are not atomic. At most
+8 nodes are scanned with a 90-second scan budget and <=15 seconds per request
+(transport overhead may extend wall time). No router settings are changed.

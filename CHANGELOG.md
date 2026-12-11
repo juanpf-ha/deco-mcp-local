@@ -34,3 +34,10 @@ long-running stability and other models/firmwares need testing. Some firmware
 returns node associations that cannot be mapped to MAC aliases. Tool output may
 be sent to a cloud AI provider. Application network checks are not an OS egress
 firewall. See SECURITY.md and docs/validation.md.
+
+## 0.3.0
+- Extend deco_clients with independent opt-in client names, current node names,
+  band and strict tri-state Mesh. Resolve numeric access_host through bounded
+  per-node reads; partial/ambiguous/offline membership remains unknown.
+- Explicitly mark saved node/band preferences unavailable in supported firmware.
+- Preserve aliases, six-tool contract, certificate pin and write safeguards.

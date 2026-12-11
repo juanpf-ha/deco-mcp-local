@@ -1,5 +1,6 @@
 """Allowlisted, bounded read tools inspired by nitin23c/deco-mcp (MIT)."""
 from .privacy import choice, rate, token
+from .clients import client_inventory
 import re
 from .actions import NODE_ID_PATTERN, node_inventory, reboot_node
 
@@ -10,7 +11,7 @@ TOOLS = [
     ('deco_reboot_node', 'Reboot exactly one connected satellite selected by its alias from deco_nodes. Requires an explicit user request and server enablement. Disrupts its clients; never automatically retry an uncertain outcome. Afterwards inspect deco_nodes for return; acceptance alone does not prove a reboot.',
      {'node_id': {'type': 'string', 'pattern': '^' + NODE_ID_PATTERN + '$'}}),
     ('deco_status', 'Read mesh models, firmware, role and status. Identifiers are pseudonymized by default.', {}),
-    ('deco_clients', 'List devices with stable aliases and their node. Names omitted by default.',
+    ('deco_clients', 'List clients with optional untrusted names, current node/band and Mesh state. Saved preferences may be unavailable; never infer them from current connections.',
      PAGINATION | {'online_only': {'type': 'boolean', 'default': False}}),
     ('deco_traffic', 'Read per-device traffic rates as reported by firmware; units are firmware-dependent.', PAGINATION),
     ('deco_reservations', 'List DHCP reservations using device and address aliases by default.', PAGINATION),
@@ -61,6 +62,8 @@ class QueryService:
 
     def _query(self, deco, name, args):
         p = self.privacy
+        if name == 'deco_clients':
+            return client_inventory(deco, p, args)
         if name == 'deco_status':
             nodes = []
             for node in deco.get_device_list()[:64]:

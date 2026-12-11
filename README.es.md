@@ -78,3 +78,18 @@ La lectura posterior informa conectividad, con `reboot_verified=false`; usá
 `deco_nodes` para observar su salida y regreso. Las pruebas son sintéticas y el
 contrato se contrastó con el código web del firmware; esta versión todavía no
 ha ejecutado un reinicio físico. No admite otros cambios ni reset de fábrica.
+
+
+## Detalles de clientes (0.3.0)
+`deco_clients` conserva paginación y alias estables. La opción del operador
+`DECO_REVEAL_CLIENT_NAMES=1` muestra nombres no confiables (máximo64 caracteres)
+sin revelar IP/MAC; por defecto0. DECO_REVEAL_IDENTIFIERS=1 conserva su efecto.
+Campos nuevos: node_name, node_status, node_source, current_band, mesh_enabled,
+preferred_node, preferred_band y preferences_status. Mesh puede ser true, false
+o null (no disponible). Banda actual: 2.4GHz/5GHz/6GHz o null. Preferencias
+guardadas: no disponibles en la API web soportada, nunca inferidas del estado.
+El access_host numérico no identifica un nodo por MAC. Una consulta por nodo
+resuelve únicamente pertenencia online única tras un recorrido completo.
+Lecturas parciales/ambiguas dejan nodo desconocido; no son una captura atómica.
+Máximo8 nodos, presupuesto90s y hasta15s por consulta; el transporte puede
+agregar tiempo. No se cambian ajustes del router.
